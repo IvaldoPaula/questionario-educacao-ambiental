@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação de Educação Ambiental</title>
+<style>
+  :root { color-scheme: light; --green:#176b45; --green2:#e8f4ed; --ink:#1f2937; --muted:#64748b; --line:#dbe3df; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial,Helvetica,sans-serif; background:#f3f6f4; color:var(--ink); min-height:100vh; }
+  main { width:min(760px, calc(100% - 28px)); margin:36px auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:clamp(20px,4vw,34px); box-shadow:0 8px 28px #173b2910; }
+  h1 { font-size:clamp(1.4rem,4vw,2rem); margin:0 0 8px; color:#174d35; }
+  .intro { color:var(--muted); line-height:1.5; margin:0 0 24px; }
+  label { display:block; font-weight:700; margin:16px 0 7px; }
+  input { width:100%; padding:13px 14px; border:1px solid #bdcbc3; border-radius:9px; font-size:1rem; }
+  input:focus, button:focus-visible { outline:3px solid #9bd4b5; outline-offset:2px; }
+  button { border:0; border-radius:9px; padding:13px 20px; background:var(--green); color:#fff; font-weight:700; font-size:1rem; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .primary { width:100%; margin-top:22px; }
+  .question { font-size:1.2rem; line-height:1.5; font-weight:700; margin:0 0 20px; }
+  .answers { display:grid; gap:11px; }
+  .answer { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--line); border-radius:10px; padding:14px; cursor:pointer; line-height:1.45; }
+  .answer:hover { background:#f7faf8; border-color:#9bb9a7; }
+  .answer input { width:auto; margin:3px 0 0; accent-color:var(--green); flex:0 0 auto; }
+  .actions { display:flex; justify-content:flex-end; margin-top:24px; }
+  .notice { margin-top:18px; padding:12px 14px; border-radius:9px; background:var(--green2); color:#24543b; font-size:.92rem; line-height:1.45; }
+  .hidden { display:none !important; }
+  .finish { text-align:center; }
+  .finish p { line-height:1.55; }
+  .small { color:var(--muted); font-size:.88rem; }
+  @media (max-width:520px) { main { margin:16px auto; } .card { border-radius:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="card" id="start">
+    <h1>Avaliação de Educação Ambiental</h1>
+    <p class="intro">Ensino Médio · Leia cada questão e marque uma alternativa. </p>
+    <label for="student">Nome completo</label>
+    <input id="student" type="text" maxlength="100" autocomplete="name" placeholder="Digite seu nome">
+    <label for="classroom">Turma</label>
+    <input id="classroom" type="text" maxlength="40" placeholder="Ex.: 1º ano A">
+    <div class="notice">A avaliação é individual. Mantenha esta página aberta durante a realização. Ao mudar de aba ou minimizar a página, as questões ainda não respondidas serão reorganizadas.</div>
+    <button class="primary" id="begin">Iniciar avaliação</button>
+  </section>
+
+  <section class="card hidden" id="quiz" aria-live="polite">
+    <p class="small" id="studentInfo"></p>
+    <p class="question" id="questionText"></p>
+    <div class="answers" id="answers"></div>
+    <div class="actions"><button id="next" disabled>Confirmar resposta</button></div>
+    <p class="small" id="feedback" aria-live="polite">Selecione uma alternativa para continuar.</p>
+  </section>
+
+  <section class="card finish hidden" id="finish">
+    <h1>Avaliação concluída</h1>
+    <p id="resultText"></p>
+    <p class="small">Respostas registradas nesta sessão. Entregue a tela ao professor.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const bank = [
+    {q:"Qual é o principal objetivo do desenvolvimento sustentável?", a:["Atender às necessidades atuais sem comprometer as gerações futuras.","Aumentar a produção econômica sem considerar impactos ambientais.","Impedir qualquer uso dos recursos naturais.","Priorizar o consumo de produtos descartáveis."], c:0},
+    {q:"Qual alternativa apresenta um exemplo de recurso natural renovável quando manejado adequadamente?", a:["Petróleo.","Carvão mineral.","Energia solar.","Gás natural."], c:2},
+    {q:"O que significa biodiversidade?", a:["A quantidade de indústrias de uma região.","A variedade de formas de vida, genes e ecossistemas.","Apenas o número de árvores de uma floresta.","A soma dos recursos minerais de um país."], c:1},
+    {q:"Qual atitude contribui diretamente para reduzir a geração de resíduos?", a:["Trocar objetos em bom estado frequentemente.","Utilizar produtos descartáveis em todas as situações.","Comprar mais embalagens para estocar produtos.","Reutilizar materiais e evitar consumo desnecessário."], c:3},
+    {q:"O que caracteriza a coleta seletiva?", a:["A separação dos resíduos conforme sua composição.","A mistura de todos os resíduos em um único recipiente.","A queima dos resíduos no quintal.","O descarte de resíduos em terrenos vazios."], c:0},
+    {q:"Qual gás é um dos principais responsáveis pelo intensificação do efeito estufa causado pelas atividades humanas?", a:["Oxigênio (O₂).","Nitrogênio (N₂).","Dióxido de carbono (CO₂).","Hélio (He)."], c:2},
+    {q:"Uma consequência possível do desmatamento é:", a:["Aumento garantido da biodiversidade.","Perda de habitats e erosão do solo.","Redução permanente da temperatura global.","Recuperação imediata de nascentes."], c:1},
+    {q:"Qual prática ajuda a preservar a água?", a:["Lavar calçadas com mangueira por longos períodos.","Deixar torneiras abertas durante a escovação.","Descartar óleo de cozinha na pia.","Consertar vazamentos e utilizar água de forma consciente."], c:3},
+    {q:"O que é compostagem?", a:["Transformação de resíduos orgânicos em adubo por processos biológicos.","Queima de plástico para gerar energia em casa.","Separação de metais para reciclagem.","Tratamento de água com produtos químicos."], c:0},
+    {q:"Qual é uma função importante das matas ciliares?", a:["Aumentar o assoreamento dos rios.","Impedir a infiltração da água no solo.","Proteger as margens dos cursos d'água e reduzir a erosão.","Substituir o tratamento de esgoto."], c:2},
+    {q:"O consumo consciente envolve:", a:["Comprar sempre o produto mais barato, independentemente da origem.","Avaliar a real necessidade, a durabilidade e os impactos dos produtos.","Substituir objetos funcionais por modelos novos.","Desconsiderar a quantidade de embalagens."], c:1},
+    {q:"Qual situação é um exemplo de poluição do ar?", a:["Plantio de árvores nativas.","Captação de água da chuva.","Separação de resíduos recicláveis.","Emissão excessiva de fumaça e gases por veículos e indústrias."], c:3},
+    {q:"Por que as unidades de conservação são importantes?", a:["Protegem ecossistemas, espécies e recursos naturais.","Permitem a exploração ilimitada de qualquer área.","Eliminam a necessidade de educação ambiental.","Existem apenas para ampliar áreas urbanas."], c:0},
+    {q:"O que é saneamento básico?", a:["Somente a limpeza de ruas e praças.","Apenas o fornecimento de energia elétrica.","Conjunto de serviços como água potável, esgotamento sanitário, resíduos sólidos e drenagem urbana.","Somente a coleta de água da chuva."], c:2},
+    {q:"Qual alternativa descreve corretamente a logística reversa?", a:["Enviar todo resíduo para aterros sem separação.","Devolver produtos e embalagens após o uso para reaproveitamento ou destinação adequada.","Transportar mercadorias apenas entre lojas.","Descartar eletrônicos no lixo comum."], c:1},
+    {q:"As queimadas podem provocar:", a:["Melhoria permanente da qualidade do ar.","Aumento da umidade em todos os biomas.","Eliminação de todos os riscos de erosão.","Perda de biodiversidade, fumaça e degradação do solo."], c:3},
+    {q:"Qual é uma fonte de energia considerada de baixo carbono durante sua operação?", a:["Energia eólica.","Carvão mineral.","Óleo combustível.","Diesel."], c:0},
+    {q:"Qual é o papel da educação ambiental nas escolas?", a:["Ensinar que os problemas ambientais não têm solução.","Limitar o tema ambiental às aulas de Ciências.","Desenvolver conhecimentos, valores e atitudes para participação responsável na sociedade.","Transferir toda a responsabilidade ambiental aos governos."], c:2},
+    {q:"O descarte inadequado de pilhas, baterias e equipamentos eletrônicos é preocupante porque:", a:["Esses materiais desaparecem sem causar impactos.","Podem conter substâncias que contaminam o solo e a água.","Transformam-se sempre em adubo natural.","Aumentam a fertilidade dos rios."], c:1},
+    {q:"Diante de um problema ambiental na comunidade, qual atitude demonstra cidadania e participação?", a:["Ignorar o problema por não afetar apenas uma pessoa.","Descartar resíduos em outro bairro.","Compartilhar informações sem verificar se são verdadeiras.","Buscar informações confiáveis e participar de ações coletivas e de diálogo com o poder público."], c:3}
+  ];
+
+  const $ = id => document.getElementById(id);
+  let pending = [], current = null, selected = null, score = 0, answered = 0, student = "", classroom = "";
+  let changingVisibility = false;
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function showQuestion() {
+    if (!pending.length) return finish();
+    current = pending.shift();
+    selected = null;
+    $("questionText").textContent = current.q;
+    $("answers").innerHTML = "";
+    $("next").disabled = true;
+    $("feedback").textContent = "Selecione uma alternativa para continuar.";
+    const options = shuffle(current.a.map((text, index) => ({text, correct:index === current.c})));
+    options.forEach((option, index) => {
+      const label = document.createElement("label");
+      label.className = "answer";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "answer";
+      radio.value = String(index);
+      radio.addEventListener("change", () => {
+        selected = option;
+        $("next").disabled = false;
+        $("feedback").textContent = "Alternativa selecionada. Confirme para avançar.";
+      });
+      const span = document.createElement("span");
+      span.textContent = option.text;
+      label.append(radio, span);
+      $("answers").appendChild(label);
+    });
+  }
+
+  function finish() {
+    $("quiz").classList.add("hidden");
+    $("finish").classList.remove("hidden");
+    $("resultText").textContent = `${student} — Turma: ${classroom}. Sua avaliação foi finalizada.`;
+    document.title = "Avaliação concluída";
+  }
+
+  $("begin").addEventListener("click", () => {
+    student = $("student").value.trim();
+    classroom = $("classroom").value.trim();
+    if (!student || !classroom) {
+      alert("Preencha seu nome completo e sua turma para iniciar.");
+      return;
+    }
+    pending = shuffle(bank.map(item => ({...item, a:[...item.a]})));
+    $("studentInfo").textContent = `${student} · ${classroom}`;
+    $("start").classList.add("hidden");
+    $("quiz").classList.remove("hidden");
+    document.title = "Avaliação em andamento";
+    // Armadilha simples do histórico para dificultar o retorno à tela anterior.
+    history.pushState({quiz:true}, "", location.href);
+    showQuestion();
+  });
+
+  $("next").addEventListener("click", () => {
+    if (!selected) return;
+    if (selected.correct) score++;
+    answered++;
+    showQuestion();
+  });
+
+  // Reorganiza todas as questões ainda não respondidas quando a página perde visibilidade.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !$("quiz").classList.contains("hidden") && pending.length) {
+      shuffle(pending);
+      $("feedback").textContent = "A página perdeu o foco. As próximas questões foram reorganizadas.";
+    }
+  });
+
+  // Dificulta o retorno pelo botão Voltar do navegador.
+  window.addEventListener("popstate", () => {
+    if (!$("quiz").classList.contains("hidden")) {
+      history.pushState({quiz:true}, "", location.href);
+      shuffle(pending);
+      if (current) pending.push(current);
+      showQuestion();
+      $("feedback").textContent = "Tentativa de voltar detectada. A questão foi reorganizada.";
+    }
+  });
+
+  // O navegador pode exibir um aviso ao tentar fechar/recarregar; não é possível bloquear a saída.
+  window.addEventListener("beforeunload", (event) => {
+    if (!$("quiz").classList.contains("hidden")) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+})();
+</script>
+</body>
+</html>
