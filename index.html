@@ -26,6 +26,14 @@
   .actions { display:flex; justify-content:flex-end; margin-top:24px; }
   .notice { margin-top:18px; padding:12px 14px; border-radius:9px; background:var(--green2); color:#24543b; font-size:.92rem; line-height:1.45; }
   .hidden { display:none !important; }
+  .score {font-size:2.2rem;color:#176b45;font-weight:bold;margin:14px 0;}
+  .result-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0;}
+  .stat {background:#e8f4ed;border-radius:10px;padding:14px;text-align:center;}
+  .stat strong {display:block;font-size:1.4rem;color:#174d35;}
+  .stat span {font-size:.85rem;color:#52665a;}
+  .review {border-top:1px solid #dbe3df;padding:12px 0;line-height:1.5;}
+  .correct {color:#176b45;font-weight:bold;} .wrong {color:#a33b32;font-weight:bold;}
+  @media(max-width:520px){.result-grid{grid-template-columns:1fr 1fr;}}
   .finish { text-align:center; }
   .finish p { line-height:1.55; }
   .small { color:var(--muted); font-size:.88rem; }
@@ -36,7 +44,7 @@
 <main>
   <section class="card" id="start">
     <h1>Avaliação de Educação Ambiental</h1>
-    <p class="intro">Ensino Médio · Leia cada questão e marque uma alternativa. </p>
+    <p class="intro">Ensino Médio · Leia cada questão e marque uma alternativa. A próxima questão será liberada somente após a seleção de uma resposta.</p>
     <label for="student">Nome completo</label>
     <input id="student" type="text" maxlength="100" autocomplete="name" placeholder="Digite seu nome">
     <label for="classroom">Turma</label>
@@ -54,9 +62,19 @@
   </section>
 
   <section class="card finish hidden" id="finish">
-    <h1>Avaliação concluída</h1>
-    <p id="resultText"></p>
-    <p class="small">Respostas registradas nesta sessão. Entregue a tela ao professor.</p>
+    <h1>Avaliação concluída!</h1>
+    <p id="identity"></p>
+    <div class="score" id="grade"></div>
+    <div class="result-grid">
+      <div class="stat"><strong id="hits"></strong><span>Acertos</span></div>
+      <div class="stat"><strong id="misses"></strong><span>Erros</span></div>
+      <div class="stat"><strong id="percent"></strong><span>Aproveitamento</span></div>
+    </div>
+    <p id="message"></p>
+    <h2>Correção das respostas</h2>
+    <p class="small">Confira a alternativa correta de cada questão.</p>
+    <div id="review"></div>
+    <button class="primary" id="print">Imprimir resultado</button>
   </section>
 </main>
 <script>
@@ -85,7 +103,7 @@
   ];
 
   const $ = id => document.getElementById(id);
-  let pending = [], current = null, selected = null, score = 0, answered = 0, student = "", classroom = "";
+  let pending = [], current = null, selected = null, student = "", classroom = "", responses = [];
   let changingVisibility = false;
 
   function shuffle(arr) {
@@ -127,8 +145,26 @@
   function finish() {
     $("quiz").classList.add("hidden");
     $("finish").classList.remove("hidden");
-    $("resultText").textContent = `${student} — Turma: ${classroom}. Sua avaliação foi finalizada.`;
-    document.title = "Avaliação concluída";
+    const hits = responses.filter(r => r.correct).length;
+    const errors = responses.length - hits;
+    const grade = (hits / responses.length * 10).toFixed(1).replace(".", ",");
+    const percent = Math.round(hits / responses.length * 100);
+    $("identity").textContent = `Aluno(a): ${student} · Turma: ${classroom}`;
+    $("grade").textContent = `Nota: ${grade} / 10`;
+    $("hits").textContent = hits;
+    $("misses").textContent = errors;
+    $("percent").textContent = `${percent}%`;
+    $("message").textContent = hits >= 18 ? "Excelente desempenho!" : hits >= 14 ? "Bom trabalho! Continue aprofundando seus conhecimentos." : hits >= 10 ? "Você está no caminho. Revise os conteúdos indicados." : "Revise os temas estudados e converse com o professor sobre suas dúvidas.";
+    $("review").innerHTML = "";
+    responses.forEach((r, i) => {
+      const div = document.createElement("div"); div.className = "review";
+      const status = document.createElement("div"); status.className = r.correct ? "correct" : "wrong";
+      status.textContent = `Questão ${i + 1}: ${r.correct ? "Acertou" : "Errou"}`;
+      const chosen = document.createElement("div"); chosen.textContent = `Sua resposta: ${r.chosen}`;
+      const correct = document.createElement("div"); correct.textContent = `Resposta correta: ${r.question.a[r.question.c]}`;
+      div.append(status, chosen, correct); $("review").appendChild(div);
+    });
+    document.title = "Resultado - Educação Ambiental";
   }
 
   $("begin").addEventListener("click", () => {
@@ -139,6 +175,7 @@
       return;
     }
     pending = shuffle(bank.map(item => ({...item, a:[...item.a]})));
+    responses = [];
     $("studentInfo").textContent = `${student} · ${classroom}`;
     $("start").classList.add("hidden");
     $("quiz").classList.remove("hidden");
@@ -150,8 +187,7 @@
 
   $("next").addEventListener("click", () => {
     if (!selected) return;
-    if (selected.correct) score++;
-    answered++;
+    responses.push({question: current, chosen: selected.text, correct: selected.correct});
     showQuestion();
   });
 
@@ -173,6 +209,8 @@
       $("feedback").textContent = "Tentativa de voltar detectada. A questão foi reorganizada.";
     }
   });
+
+  $("print").addEventListener("click", () => window.print());
 
   // O navegador pode exibir um aviso ao tentar fechar/recarregar; não é possível bloquear a saída.
   window.addEventListener("beforeunload", (event) => {
